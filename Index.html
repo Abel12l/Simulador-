@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Simulador Interativo — Terra vs Marte</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at center, #000010, #000);
+      color: white;
+      font-family: "Poppins", Arial, sans-serif;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #panel {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(0, 0, 30, 0.8);
+      padding: 20px;
+      border-radius: 16px;
+      width: 340px;
+      box-shadow: 0 0 15px rgba(0, 150, 255, 0.4);
+      backdrop-filter: blur(6px);
+    }
+    #panel h2 {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      color: #ffd27f;
+      text-align: center;
+    }
+    button {
+      display: block;
+      width: 100%;
+      margin: 6px 0;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #1f2937, #374151);
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    button:hover {
+      transform: scale(1.03);
+      background: linear-gradient(90deg, #2563eb, #1e3a8a);
+    }
+    .bars {
+      margin-top: 15px;
+    }
+    .bar {
+      height: 22px;
+      margin: 6px 0;
+      border-radius: 6px;
+      transition: width 0.9s ease;
+      box-shadow: 0 0 10px rgba(255,255,255,0.2);
+    }
+    .terra { background: #3b82f6; }
+    .marte { background: #fb7185; }
+    #desc {
+      font-size: 15px;
+      margin-top: 15px;
+      color: #d0eaff;
+      text-shadow: 0 0 8px #000;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="space"></canvas>
+
+  <div id="panel">
+    <h2>🌍 Terra vs 🔴 Marte</h2>
+    <button onclick="showComparison('gravidade')">Gravidade</button>
+    <button onclick="showComparison('atmosfera')">Atmosfera</button>
+    <button onclick="showComparison('agua')">Água</button>
+    <button onclick="showComparison('temperatura')">Temperatura</button>
+    <button onclick="showComparison('magnetismo')">Magnetismo</button>
+
+    <div class="bars">
+      <div class="bar terra" id="barTerra" style="width:0%"></div>
+      <div class="bar marte" id="barMarte" style="width:0%"></div>
+    </div>
+    <div id="desc">Clique em um botão para iniciar a comparação interativa.</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("space");
+    const ctx = canvas.getContext("2d");
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+
+    // Estrelas
+    const stars = Array.from({length: 250}, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.3 + 0.3,
+      twinkle: Math.random() * 100
+    }));
+
+    let angleEarth = 0;
+    let angleMars = Math.PI / 2;
+    let soundEnabled = false;
+
+    const sunPulse = {r: 45, dir: 1};
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Fundo de estrelas
+      stars.forEach(s => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${0.6 + 0.4 * Math.sin(Date.now() / 600 + s.twinkle)})`;
+        ctx.fill();
+      });
+
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+
+      // Sol pulsante
+      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 90);
+      grad.addColorStop(0, "#fffacd");
+      grad.addColorStop(1, "#ffb347");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, sunPulse.r, 0, Math.PI * 2);
+      ctx.fill();
+      sunPulse.r += sunPulse.dir * 0.1;
+      if (sunPulse.r > 48 || sunPulse.r < 42) sunPulse.dir *= -1;
+
+      // Terra
+      const earthX = cx + Math.cos(angleEarth) * 160;
+      const earthY = cy + Math.sin(angleEarth) * 160;
+      const gradEarth = ctx.createRadialGradient(earthX-5, earthY-5, 5, earthX, earthY, 20);
+      gradEarth.addColorStop(0, "#93c5fd");
+      gradEarth.addColorStop(1, "#1e3a8a");
+      ctx.fillStyle = gradEarth;
+      ctx.beginPath();
+      ctx.arc(earthX, earthY, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Marte
+      const marsX = cx + Math.cos(angleMars) * 250;
+      const marsY = cy + Math.sin(angleMars) * 250;
+      const gradMars = ctx.createRadialGradient(marsX-5, marsY-5, 5, marsX, marsY, 18);
+      gradMars.addColorStop(0, "#fca5a5");
+      gradMars.addColorStop(1, "#7f1d1d");
+      ctx.fillStyle = gradMars;
+      ctx.beginPath();
+      ctx.arc(marsX, marsY, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      angleEarth += 0.012;
+      angleMars += 0.009;
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+
+    // Dados
+    const DATA = {
+      gravidade: {terra: 100, marte: 38, desc: "🌍 Terra: 9.8 m/s² | 🔴 Marte: 3.7 m/s² — você saltaria 3x mais alto!"},
+      atmosfera: {terra: 100, marte: 1, desc: "🌍 Atmosfera rica em oxigênio | 🔴 Atmosfera fina e cheia de CO₂"},
+      agua: {terra: 100, marte: 20, desc: "🌍 71% coberta por oceanos | 🔴 Apenas gelo e rastros de água passada"},
+      temperatura: {terra: 50, marte: 10, desc: "🌍 Média: 15°C | 🔴 Média: -60°C — frio extremo!"},
+      magnetismo: {terra: 100, marte: 5, desc: "🌍 Campo magnético forte | 🔴 Marte é exposta à radiação solar"}
+    };
+
+    function showComparison(tipo) {
+      const d = DATA[tipo];
+      document.getElementById("barTerra").style.width = d.terra + "%";
+      document.getElementById("barMarte").style.width = d.marte + "%";
+      document.getElementById("desc").innerHTML = `<b>${d.desc}</b>`;
+    }
+
+    window.addEventListener("resize", () => {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+    });
+  </script>
+</body>
+</html>
